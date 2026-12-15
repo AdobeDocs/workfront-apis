@@ -2250,7 +2250,7 @@
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalParticipantInput"
             },
-            "description": "Approvers/reviewers on this stage. At most 50."
+            "description": "Approvers/reviewers on this stage. At most 50 per stage, and at most 1,500 participant entries across all paths and stages in a request (a participant added to multiple stages counts once for each stage)."
           },
           "deadlineDate": {
             "type": "string",
@@ -2312,11 +2312,11 @@
           "stages": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 10,
+            "maxItems": 100,
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalStageInput"
             },
-            "description": "The ordered stages of the path. At most 10."
+            "description": "The ordered stages of the path. Bounded by the group's 100 asset-stage cap (assets multiplied by total stages across all paths)."
           }
         }
       },
@@ -2358,11 +2358,11 @@
           "paths": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 3,
+            "maxItems": 100,
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalPathInput"
             },
-            "description": "One or more approval paths, each a sequence of stages. At most 3. The number of assets multiplied by the total number of stages across all paths cannot exceed 100; a larger group returns `400 GROUP_ASSET_STAGE_CAP_EXCEEDED` (for example, 25 assets allows at most 4 stages in total)."
+            "description": "One or more approval paths, each a sequence of stages. The number of assets multiplied by the total number of stages across all paths cannot exceed 100; a larger group returns `400 GROUP_ASSET_STAGE_CAP_EXCEEDED` (for example, 25 assets allows at most 4 stages in total). Across all paths and stages in the request, there can be at most 1,500 participant entries (a participant added to multiple stages counts once for each stage); exceeding this returns `400`."
           }
         }
       },
@@ -2372,7 +2372,7 @@
         "required": [
           "paths"
         ],
-        "description": "The complete desired state of a grouped approval. The current state is compared with what you send and the difference is applied atomically (all or nothing). Paths and stages are matched by `pathId` and `stageId`: one that matches an existing item updates it, one that does not is created, and **any existing path or stage you leave out is removed**. `assets` is optional: send it to set the complete list of assets, or leave it out to keep the group's assets as they are. The order of `paths`, and of `stages` within a path, is the order the group ends up in. The group's size is also capped: the number of assets multiplied by the total number of stages across all paths cannot exceed 100, and a request that would grow the group past that returns `400 GROUP_ASSET_STAGE_CAP_EXCEEDED` (for example, 25 assets allows at most 4 stages in total).",
+        "description": "The complete desired state of a grouped approval. The current state is compared with what you send and the difference is applied atomically (all or nothing). Paths and stages are matched by `pathId` and `stageId`: one that matches an existing item updates it, one that does not is created, and **any existing path or stage you leave out is removed**. `assets` is optional: send it to set the complete list of assets, or leave it out to keep the group's assets as they are. The order of `paths`, and of `stages` within a path, is the order the group ends up in. The group's size is also capped: the number of assets multiplied by the total number of stages across all paths cannot exceed 100, and a request that would grow the group past that returns `400 GROUP_ASSET_STAGE_CAP_EXCEEDED` (for example, 25 assets allows at most 4 stages in total). Across all paths and stages in the request, there can be at most 1,500 participant entries (a participant added to multiple stages counts once for each stage); exceeding this returns `400`.",
         "properties": {
           "name": {
             "type": "string",
@@ -2383,7 +2383,7 @@
           "paths": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 3,
+            "maxItems": 100,
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalUpdatePathInput"
             },
@@ -2426,11 +2426,11 @@
           "stages": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 10,
+            "maxItems": 100,
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalUpdateStageInput"
             },
-            "description": "The complete, ordered set of stages for the path. Existing stages you leave out are removed."
+            "description": "The complete, ordered set of stages for the path. Existing stages you leave out are removed. Bounded by the group's 100 asset-stage cap."
           }
         }
       },
@@ -2468,7 +2468,7 @@
             "items": {
               "$ref": "#/components/schemas/GroupedApprovalParticipantInput"
             },
-            "description": "Approvers/reviewers on this stage."
+            "description": "Approvers/reviewers on this stage. At most 50 per stage, and at most 1,500 participant entries across all paths and stages in a request (a participant added to multiple stages counts once for each stage)."
           },
           "deadlineDate": {
             "type": "string",
