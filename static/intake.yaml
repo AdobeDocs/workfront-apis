@@ -10,6 +10,9 @@ info:
 x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
 security:
 - sessionIdAuth: []
+tags:
+- name: Request types
+- name: Requests
 paths:
   /intake/api/v1/request-types/search:
     post:
@@ -54,7 +57,7 @@ paths:
           description: ''
       summary: Search request types
       tags:
-      - Intake public API
+      - Request types
       description: 'Returns a page of request types (metadata only, without forms) that match the filters,
         sort and grouping, with `totalCount`. Requires form management access: non-admin callers see only
         request types they can manage. Use `skip` and `limit` to page; results are ordered by the requested
@@ -86,7 +89,7 @@ paths:
           description: ''
       summary: Get a request type with its form
       tags:
-      - Intake public API
+      - Request types
       description: Returns a request type with its form (fields, layout and rules). Form field names are
         the keys of `values` when submitting a request. Requires management access to the request type
   /intake/api/v1/requests:
@@ -122,7 +125,7 @@ paths:
           description: ''
       summary: Submit a request
       tags:
-      - Intake public API
+      - Requests
       description: 'Creates and submits a new request for a published request type the caller can submit
         to, including validation, approval routing and provisioning. `values` is keyed by form field name
         (see GET /intake/api/v1/request-types/{id}). An optional `x-public-token` of a publicly shared
@@ -176,7 +179,7 @@ paths:
           description: ''
       summary: Search requests
       tags:
-      - Intake public API
+      - Requests
       description: 'Returns the first page of requests visible to the caller that match the filters, sort
         and grouping. Results are read from the request search view and may lag recent changes. Use `limit`
         to size the page; later pages are not supported yet. `totalCount` is not the exact number of matches:
@@ -209,7 +212,7 @@ paths:
           description: ''
       summary: Get a request
       tags:
-      - Intake public API
+      - Requests
       description: Returns the details of a request the caller can view, including its field values, approval
         stages and linked external object. Approval data is stages-only
     patch:
@@ -245,7 +248,7 @@ paths:
           description: ''
       summary: Update a request
       tags:
-      - Intake public API
+      - Requests
       description: 'Updates field values of a request the caller can edit: `fieldValuesToUpdate` changes
         existing values, `fieldValuesToCreate` adds values and `fieldsToDelete` removes them (a deleted
         key must not also be updated or created). Requests already converted to or linked with an external
