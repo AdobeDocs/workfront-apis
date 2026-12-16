@@ -1,7 +1,7 @@
 {
-  "total": 10,
+  "total": 11,
   "offset": 0,
-  "limit": 10,
+  "limit": 11,
   "data": [
     {
       "page": "/",
@@ -40,6 +40,13 @@
       "lastUpdated": "7/30/2026"
     },
     {
+      "page": "/api/intake/",
+      "avatars": [
+        "https://avatars.githubusercontent.com/u/60646906?v=4"
+      ],
+      "lastUpdated": "12/16/2026"
+    },
+    {
       "page": "/api/planning/",
       "avatars": [
         "https://avatars.githubusercontent.com/u/14320591?v=4"
@@ -54,9 +61,10 @@
     {
       "page": "/config",
       "avatars": [
+        "https://avatars.githubusercontent.com/u/60646906?v=4",
         "https://avatars.githubusercontent.com/u/14320591?v=4"
       ],
-      "lastUpdated": "2/20/2026"
+      "lastUpdated": "12/16/2026"
     },
     {
       "page": "/guides/",
