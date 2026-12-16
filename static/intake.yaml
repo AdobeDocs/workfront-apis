@@ -5,11 +5,18 @@ info:
     production availability. External gateway routing, credential provisioning, permissions and rate limits
     must be verified before external use. Paths are service routes; no externally approved server URL
     is specified. The documented session authentication does not imply support for arbitrary external
-    OAuth credentials. Submitting a publicly shared form can instead use its public-form token.
+    OAuth credentials. Submitting a publicly shared form can instead use its public-form token. User authentication
+    accepts a sessionid header or attask cookie, or a Workfront Auth Manager token in the wf-auth header
+    or cookie. Submission alone also accepts x-public-token or the publicToken query parameter. Security
+    entries are alternatives, not requirements to send all credentials together. Trusted internal service-to-service
+    authentication is outside this external-reference scope.
   version: '1'
 x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
 security:
 - sessionIdAuth: []
+- sessionCookieAuth: []
+- wfAuthHeader: []
+- wfAuthCookie: []
 tags:
 - name: Request types
 - name: Requests
@@ -55,6 +62,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1RequestTypeMetadataSearchResponseDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
       summary: Search request types
       tags:
       - Request types
@@ -70,9 +87,9 @@ paths:
         name: id
         required: true
         schema:
-          pattern: '[^\/#\?]+?'
+          pattern: ^[a-fA-F0-9]{24}$
           type: string
-        description: ID of the request type
+        description: ID of the request type (24-character hexadecimal MongoDB ObjectId)
       - in: header
         name: application-namespace
         required: false
@@ -87,6 +104,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1RequestTypeExtendedResponseDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
       summary: Get a request type with its form
       tags:
       - Request types
@@ -109,6 +138,12 @@ paths:
         schema:
           type: string
           example: maestro,workfront
+      - name: publicToken
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Alternative public-form token for this submission only. x-public-token takes precedence.
       requestBody:
         content:
           application/json:
@@ -123,6 +158,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1SubmitRequestDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
       summary: Submit a request
       tags:
       - Requests
@@ -133,7 +180,11 @@ paths:
         call creates a new request, so do not blindly retry timeouts or 5xx errors'
       security:
       - sessionIdAuth: []
+      - sessionCookieAuth: []
+      - wfAuthHeader: []
+      - wfAuthCookie: []
       - publicFormToken: []
+      - publicFormTokenQuery: []
   /intake/api/v1/requests/search:
     post:
       operationId: RequestPublicApiVersion1Controller.searchRequests
@@ -177,6 +228,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1FilterableSearchRequestsResponseDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
       summary: Search requests
       tags:
       - Requests
@@ -193,9 +254,9 @@ paths:
         name: id
         required: true
         schema:
-          pattern: '[^\/#\?]+?'
+          pattern: ^[a-fA-F0-9]{24}$
           type: string
-        description: ID of the request
+        description: ID of the request (24-character hexadecimal MongoDB ObjectId)
       - in: header
         name: application-namespace
         required: false
@@ -210,6 +271,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1RequestResponseDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
       summary: Get a request
       tags:
       - Requests
@@ -222,9 +295,9 @@ paths:
         name: id
         required: true
         schema:
-          pattern: '[^\/#\?]+?'
+          pattern: ^[a-fA-F0-9]{24}$
           type: string
-        description: ID of the request
+        description: ID of the request (24-character hexadecimal MongoDB ObjectId)
       - in: header
         name: application-namespace
         required: false
@@ -246,6 +319,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicV1SubmitRequestDto'
           description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
       summary: Update a request
       tags:
       - Requests
@@ -291,9 +376,13 @@ components:
         values:
           type: object
         workspaceId:
-          type: string
+          type:
+          - string
+          - 'null'
         draftId:
-          type: string
+          type:
+          - string
+          - 'null'
       type: object
       required:
       - requestTypeId
@@ -371,7 +460,9 @@ components:
     PublicV1FilterableSearchRequestsResponseDto:
       properties:
         filterOptions:
-          type: object
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FieldFilterOption'
         groups:
           items:
             $ref: '#/components/schemas/PublicV1RequestGroupDto'
@@ -873,7 +964,10 @@ components:
       - data
     PublicV1RequestSearchDto:
       properties:
-        filters: {}
+        filters:
+          anyOf:
+          - $ref: '#/components/schemas/PublicV1Filters'
+          - type: 'null'
         sort:
           items:
             $ref: '#/components/schemas/PublicV1SortDto'
@@ -1069,7 +1163,10 @@ components:
       - approvalRulesCount
     PublicV1RequestTypeMetadataSearchDto:
       properties:
-        filters: {}
+        filters:
+          anyOf:
+          - $ref: '#/components/schemas/PublicV1RequestTypeFilters'
+          - type: 'null'
         sort:
           items:
             $ref: '#/components/schemas/PublicV1SortDto'
@@ -1146,9 +1243,268 @@ components:
       required:
       - urlType
       - url
+    PublicV1FieldFilterOption:
+      properties:
+        fieldName:
+          type: string
+        options:
+          items:
+            $ref: '#/components/schemas/PublicV1FilterOption'
+          type: array
+      type: object
+      required:
+      - fieldName
+      - options
+    PublicV1Filters:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+          description: Accepted by the DTO. The current query builder combines outer groups with AND,
+            regardless of this value. Each group's bindingOperator controls its own rules.
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FilterGroup'
+      type: object
+      required:
+      - bindingOperator
+      - groups
+    PublicV1FilterGroup:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FilterRule'
+      type: object
+      required:
+      - bindingOperator
+      - rules
+    PublicV1FilterRule:
+      properties:
+        fieldId:
+          type: string
+          description: Request search field ID, including configured custom field IDs. Built-in IDs include
+            requestFormHidden, workspaceHidden, recordTypeHidden, entryDateHidden, enteredBy, approvalStatus,
+            requestStatus, requestDisplayStatus, createdObjectStatus and requestSource. Available conditions
+            and value types depend on the field.
+        condition:
+          enum:
+          - in
+          - notin
+          - isblank
+          - notblank
+          - cicontains
+          - cinotcontains
+          - eq
+          - ne
+          - between
+          - lt
+          - lte
+          - gt
+          - gte
+          type: string
+        values:
+          type: array
+          items: {}
+          description: Values for the condition. Use an empty array for isblank/notblank and two bounds
+            for between.
+      type: object
+      required:
+      - fieldId
+      - condition
+      - values
+    PublicV1RequestTypeFilterRule:
+      properties:
+        fieldId:
+          type: string
+        condition:
+          enum:
+          - in
+          - notin
+          - isblank
+          - notblank
+          - cicontains
+          - cinotcontains
+          - eq
+          - ne
+          - between
+          - lt
+          - lte
+          - gt
+          - gte
+          type: string
+        values:
+          type: array
+          items: {}
+          description: Values for the condition. Use an empty array for isblank/notblank and two bounds
+            for between.
+      type: object
+      required:
+      - fieldId
+      - condition
+      - values
+      oneOf:
+      - properties:
+          fieldId:
+            enum:
+            - formName
+          condition:
+            enum:
+            - isblank
+            - notblank
+            - cicontains
+            - cinotcontains
+            - eq
+            - ne
+      - properties:
+          fieldId:
+            enum:
+            - status
+            - objectType
+            - enteredBy
+            - lastUpdatedBy
+          condition:
+            enum:
+            - in
+            - notin
+            - isblank
+            - notblank
+      - properties:
+          fieldId:
+            enum:
+            - creationDateHidden
+            - lastUpdatedDateHidden
+          condition:
+            enum:
+            - eq
+            - ne
+            - between
+            - lt
+            - lte
+            - gt
+            - gte
+            - isblank
+            - notblank
+      - properties:
+          fieldId:
+            enum:
+            - externalReferenceIdHidden
+          condition:
+            enum:
+            - eq
+            - ne
+            - in
+            - notin
+      allOf:
+      - if:
+          properties:
+            condition:
+              const: between
+        then:
+          properties:
+            values:
+              minItems: 2
+              maxItems: 2
+        else:
+          if:
+            properties:
+              condition:
+                enum:
+                - isblank
+                - notblank
+          then:
+            properties:
+              values:
+                maxItems: 0
+          else:
+            properties:
+              values:
+                minItems: 1
+    PublicV1RequestTypeFilterGroup:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeFilterRule'
+      type: object
+      required:
+      - bindingOperator
+      - rules
+    PublicV1RequestTypeFilters:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+          description: Accepted by the DTO. The current query builder combines outer groups with AND,
+            regardless of this value. Each group's bindingOperator controls its own rules.
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeFilterGroup'
+      type: object
+      required:
+      - bindingOperator
+      - groups
+    PublicV1ValidationErrorItem:
+      type: object
+      properties:
+        property:
+          type: string
+        constraints:
+          type: object
+          additionalProperties:
+            type: string
+        value: {}
+    PublicV1ErrorResponse:
+      type: object
+      required:
+      - statusCode
+      - name
+      - message
+      properties:
+        statusCode:
+          type: integer
+        name:
+          type: string
+        message:
+          type: string
+        messageKey:
+          type: string
+          description: Present for localized Intake errors.
+        errors:
+          description: Optional validation or downstream error details; shape varies by failure.
+        errorsList:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1ValidationErrorItem'
+        details:
+          type: object
+          description: Included only in development environments.
+          properties:
+            note:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
   securitySchemes:
     sessionIdAuth:
-      description: Redrock session ID
+      description: Valid Workfront session ID sent in the sessionid header.
       type: apiKey
       name: sessionid
       in: header
@@ -1157,3 +1513,61 @@ components:
       in: header
       name: x-public-token
       description: Token scoped to a publicly shared form; accepted only for submission.
+    sessionCookieAuth:
+      type: apiKey
+      in: cookie
+      name: attask
+      description: 'Workfront session cookie; the session ID may be followed by # and cookie metadata.'
+    wfAuthHeader:
+      type: apiKey
+      in: header
+      name: wf-auth
+      description: Workfront Auth Manager token; not an arbitrary external OAuth access token.
+    wfAuthCookie:
+      type: apiKey
+      in: cookie
+      name: wf-auth
+      description: Workfront Auth Manager token supplied as a cookie.
+    publicFormTokenQuery:
+      type: apiKey
+      in: query
+      name: publicToken
+      description: Submission-only alternative to x-public-token. The header takes precedence when both
+        are sent.
+  responses:
+    BadRequest:
+      description: Invalid request parameters, body, pagination, filters, or required user identity.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    Unauthorized:
+      description: Missing, expired, or invalid credentials or public-form token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    Forbidden:
+      description: The caller lacks the permissions required for the operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    NotFound:
+      description: The requested or referenced request/request type was not found or is not accessible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    InternalServerError:
+      description: Unexpected service failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    OtherError:
+      description: Other service or downstream failure; statusCode contains the HTTP response status.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
