@@ -20,7 +20,7 @@ Workfront Platform provides RESTful APIs that allow you to programmatically perf
 
 ## Overview
 
-This documentation provides instructions for using various different Workfront APIs. These APIs include traditional Project Managmenet, Planning, and Review and Approvals.
+This documentation provides instructions for using various different Workfront APIs. These APIs include traditional Project Managmenet, Planning, Intake, and Review and Approvals.
 
 ## Discover
 
@@ -58,6 +58,12 @@ Adobe Workfront Document Webhooks defines a set of API endpoints through which W
 [Workfront Planning API](api/planning/index.md)
 
 Used to manage your Planning workspaces, record types, and records
+
+<DiscoverBlock slots="link, text"/>
+
+[Workfront Intake API](api/intake/index.md)
+
+Used to manage request types and submit, search, and update requests
 
 <DiscoverBlock slots="link, text"/>
 

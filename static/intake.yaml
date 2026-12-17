@@ -10,7 +10,7 @@ info:
     or cookie. Submission alone also accepts x-public-token or the publicToken query parameter. Security
     entries are alternatives, not requirements to send all credentials together. Trusted internal service-to-service
     authentication is outside this external-reference scope.
-  version: '1'
+  version: 'v1'
 x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
 security:
 - sessionIdAuth: []
