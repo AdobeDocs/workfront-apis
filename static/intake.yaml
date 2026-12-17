@@ -1,0 +1,1573 @@
+openapi: 3.1.0
+info:
+  title: Workfront Intake API
+  description: Source snapshot of the Intake public v1 service contract. This reference does not confirm
+    production availability. External gateway routing, credential provisioning, permissions and rate limits
+    must be verified before external use. Paths are service routes; no externally approved server URL
+    is specified. The documented session authentication does not imply support for arbitrary external
+    OAuth credentials. Submitting a publicly shared form can instead use its public-form token. User authentication
+    accepts a sessionid header or attask cookie, or a Workfront Auth Manager token in the wf-auth header
+    or cookie. Submission alone also accepts x-public-token or the publicToken query parameter. Security
+    entries are alternatives, not requirements to send all credentials together. Trusted internal service-to-service
+    authentication is outside this external-reference scope.
+  version: '1'
+x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
+security:
+- sessionIdAuth: []
+- sessionCookieAuth: []
+- wfAuthHeader: []
+- wfAuthCookie: []
+tags:
+- name: Request types
+- name: Requests
+paths:
+  /intake/api/v1/request-types/search:
+    post:
+      operationId: RequestTypePublicApiVersion1Controller.searchRequestTypes
+      parameters:
+      - in: query
+        name: skip
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Number of request types to skip.
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 50
+        description: Maximum number of request types to return.
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicV1RequestTypeMetadataSearchDto'
+        description: PublicV1RequestTypeMetadataSearchDto
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1RequestTypeMetadataSearchResponseDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+      summary: Search request types
+      tags:
+      - Request types
+      description: 'Returns a page of request types (metadata only, without forms) that match the filters,
+        sort and grouping, with `totalCount`. Requires form management access: non-admin callers see only
+        request types they can manage. Use `skip` and `limit` to page; results are ordered by the requested
+        sort, then by creation date and ID, so pages do not overlap'
+  /intake/api/v1/request-types/{id}:
+    get:
+      operationId: RequestTypePublicApiVersion1Controller.getRequestType
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          pattern: ^[a-fA-F0-9]{24}$
+          type: string
+        description: ID of the request type (24-character hexadecimal MongoDB ObjectId)
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1RequestTypeExtendedResponseDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      summary: Get a request type with its form
+      tags:
+      - Request types
+      description: Returns a request type with its form (fields, layout and rules). Form field names are
+        the keys of `values` when submitting a request. Requires management access to the request type
+  /intake/api/v1/requests:
+    post:
+      operationId: RequestPublicApiVersion1Controller.submitRequest
+      parameters:
+      - in: header
+        name: x-public-token
+        required: false
+        schema:
+          type: string
+        description: Public token for authentication
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      - name: publicToken
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Alternative public-form token for this submission only. x-public-token takes precedence.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicV1CreateRequestDto'
+        description: PublicV1CreateRequestDto
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1SubmitRequestDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      summary: Submit a request
+      tags:
+      - Requests
+      description: 'Creates and submits a new request for a published request type the caller can submit
+        to, including validation, approval routing and provisioning. `values` is keyed by form field name
+        (see GET /intake/api/v1/request-types/{id}). An optional `x-public-token` of a publicly shared
+        form submits to that request type, also without a Workfront session. Not idempotent: each successful
+        call creates a new request, so do not blindly retry timeouts or 5xx errors'
+      security:
+      - sessionIdAuth: []
+      - sessionCookieAuth: []
+      - wfAuthHeader: []
+      - wfAuthCookie: []
+      - publicFormToken: []
+      - publicFormTokenQuery: []
+  /intake/api/v1/requests/search:
+    post:
+      operationId: RequestPublicApiVersion1Controller.searchRequests
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 50
+        description: Maximum number of requests to return. Only the first page is returned.
+      - in: query
+        name: skip
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 0
+          default: 0
+        description: 'Not supported yet: any value other than 0 returns 400 rather than silently returning
+          the first page.'
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicV1RequestSearchDto'
+        description: PublicV1RequestSearchDto
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1FilterableSearchRequestsResponseDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+      summary: Search requests
+      tags:
+      - Requests
+      description: 'Returns the first page of requests visible to the caller that match the filters, sort
+        and grouping. Results are read from the request search view and may lag recent changes. Use `limit`
+        to size the page; later pages are not supported yet. `totalCount` is not the exact number of matches:
+        when more requests match than fit the page, it is `limit + 1`, meaning "more results exist"; otherwise
+        it is the number of returned requests'
+  /intake/api/v1/requests/{id}:
+    get:
+      operationId: RequestPublicApiVersion1Controller.getRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          pattern: ^[a-fA-F0-9]{24}$
+          type: string
+        description: ID of the request (24-character hexadecimal MongoDB ObjectId)
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1RequestResponseDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      summary: Get a request
+      tags:
+      - Requests
+      description: Returns the details of a request the caller can view, including its field values, approval
+        stages and linked external object. Approval data is stages-only
+    patch:
+      operationId: RequestPublicApiVersion1Controller.updateRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          pattern: ^[a-fA-F0-9]{24}$
+          type: string
+        description: ID of the request (24-character hexadecimal MongoDB ObjectId)
+      - in: header
+        name: application-namespace
+        required: false
+        description: Integrated client namespace
+        schema:
+          type: string
+          example: maestro,workfront
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicV1UpdateRequestDto'
+        description: PublicV1UpdateRequestDto
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicV1SubmitRequestDto'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        default:
+          $ref: '#/components/responses/OtherError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      summary: Update a request
+      tags:
+      - Requests
+      description: 'Updates field values of a request the caller can edit: `fieldValuesToUpdate` changes
+        existing values, `fieldValuesToCreate` adds values and `fieldsToDelete` removes them (a deleted
+        key must not also be updated or created). Requests already converted to or linked with an external
+        object cannot be edited. Not idempotent; read the request before retrying an ambiguous failure'
+components:
+  schemas:
+    PublicV1CompletionFieldMappingResponseDto:
+      properties:
+        externalFieldId:
+          type: string
+        fieldType:
+          type: string
+        completionOptionIds:
+          items:
+            type: string
+          type: array
+      type: object
+      required:
+      - externalFieldId
+      - fieldType
+      - completionOptionIds
+    PublicV1ConnectionStatusDto:
+      properties:
+        status:
+          enum:
+          - active
+          - ended
+          - unresolved
+          type: string
+        counterpartyName:
+          type: string
+      type: object
+      required:
+      - status
+    PublicV1CreateRequestDto:
+      properties:
+        requestTypeId:
+          minLength: 1
+          type: string
+        values:
+          type: object
+        workspaceId:
+          type:
+          - string
+          - 'null'
+        draftId:
+          type:
+          - string
+          - 'null'
+      type: object
+      required:
+      - requestTypeId
+      - values
+    PublicV1CustomFieldDto:
+      properties:
+        id:
+          type: string
+        type:
+          enum:
+          - text
+          - text-reference
+          - single-select
+          - multi-select
+          - date
+          - date-time
+          - number
+          - currency
+          - boolean
+          - assignee
+          - assignees
+          - document
+          type: string
+        displayName:
+          type: string
+        isFilterable:
+          type: boolean
+        isGroupable:
+          not:
+            type: 'null'
+        isSortable:
+          type: boolean
+        isViewable:
+          type: boolean
+        isReadonly:
+          type: boolean
+        isPrimary:
+          type: boolean
+        config:
+          type: object
+        groupId:
+          type: string
+        defaultValue: {}
+        options:
+          items:
+            $ref: '#/components/schemas/PublicV1FilterOption'
+          type: array
+        emptyStateValue:
+          type: string
+        metadata:
+          type: object
+      type: object
+      required:
+      - id
+      - type
+      - displayName
+      - isFilterable
+      - isGroupable
+      - isSortable
+      - isViewable
+      - isReadonly
+      - groupId
+    PublicV1FilterOption:
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        color:
+          type: string
+      type: object
+      required:
+      - id
+      - displayName
+    PublicV1FilterableSearchRequestsResponseDto:
+      properties:
+        filterOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FieldFilterOption'
+        groups:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestGroupDto'
+          type: array
+        totalCount:
+          type: number
+        rows:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestRowDto'
+          type: array
+      type: object
+      required:
+      - filterOptions
+      - totalCount
+      - rows
+    PublicV1FormDTO:
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        entryDate:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        lastUpdateDate:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        enteredById:
+          type: string
+        lastUpdatedById:
+          type: string
+        hasCalculatedFields:
+          type: boolean
+        isDefault:
+          type: boolean
+        webhookUrls:
+          items:
+            type: string
+          type: array
+        objTypes:
+          items:
+            type: string
+          type: array
+        type:
+          type: string
+          minLength: 1
+        isActive:
+          type: boolean
+        isObjectCreationAllowed:
+          type: boolean
+        hasRollupFields:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        extRefId:
+          type: string
+        elements:
+          type: object
+        layout:
+          $ref: '#/components/schemas/PublicV1LayoutDTO'
+        rules: {}
+      type: object
+      required:
+      - type
+      - isActive
+      - name
+      - extRefId
+      - elements
+      - layout
+    PublicV1FormLayoutElementDTO:
+      properties:
+        type:
+          minLength: 1
+          type: string
+        id: {}
+        elements:
+          items:
+            $ref: '#/components/schemas/PublicV1FormLayoutElementDTO'
+          type: array
+      type: object
+      required:
+      - type
+    PublicV1GroupingDto:
+      properties:
+        interval:
+          type: string
+        fieldId:
+          type: string
+        direction:
+          type: string
+          enum:
+          - asc
+          - desc
+      type: object
+      required:
+      - fieldId
+    PublicV1LayoutDTO:
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        elements:
+          items:
+            $ref: '#/components/schemas/PublicV1FormLayoutElementDTO'
+          type: array
+      type: object
+      required:
+      - type
+    PublicV1RequestApprovalDataDto:
+      properties:
+        canManage:
+          type: boolean
+        requestApprovalStatus:
+          enum:
+          - in review
+          - opened
+          - notified
+          - not started
+          - approved
+          - approved with changes
+          - needs work
+          - pending approval
+          - pending review
+          - reviewed
+          - withdrawn
+          type: string
+        stages:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestApprovalStageDto'
+          type: array
+      type: object
+      required:
+      - canManage
+      - requestApprovalStatus
+      - stages
+    PublicV1RequestApprovalParticipantDto:
+      properties:
+        participantId:
+          type: string
+        status:
+          enum:
+          - notified
+          - opened
+          - approved
+          - approved with changes
+          - needs work
+          - reviewed
+          - not required
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+      type: object
+      required:
+      - participantId
+      - status
+    PublicV1RequestApprovalStageDto:
+      properties:
+        stageId:
+          type: string
+        name:
+          type: string
+        isActive:
+          type: boolean
+        status:
+          enum:
+          - in review
+          - opened
+          - notified
+          - not started
+          - approved
+          - approved with changes
+          - needs work
+          - pending approval
+          - pending review
+          - reviewed
+          - withdrawn
+          type: string
+        participants:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestApprovalParticipantDto'
+          type: array
+      type: object
+      required:
+      - name
+      - participants
+    PublicV1RequestExternalDataDto:
+      properties:
+        record:
+          $ref: '#/components/schemas/PublicV1RequestExternalRecordDto'
+        recordType:
+          $ref: '#/components/schemas/PublicV1RequestExternalRecordTypeDto'
+        objectType:
+          $ref: '#/components/schemas/PublicV1RequestExternalObjectDto'
+        createdObject:
+          $ref: '#/components/schemas/PublicV1RequestExternalObjectDto'
+      type: object
+      required:
+      - record
+      - recordType
+      - objectType
+      - createdObject
+    PublicV1RequestExternalObjectDto:
+      properties:
+        id:
+          type: string
+        value:
+          type: string
+        url:
+          type: string
+      type: object
+      required:
+      - id
+      - value
+      - url
+    PublicV1RequestExternalRecipientDto:
+      properties:
+        type:
+          type: string
+          enum:
+          - USER
+          - GROUP
+        id:
+          type: string
+        name:
+          type: string
+      type: object
+      required:
+      - type
+      - id
+    PublicV1RequestExternalRecordDto:
+      properties:
+        id:
+          type: string
+        value:
+          type: string
+        url:
+          type: string
+      type: object
+      required:
+      - id
+      - value
+      - url
+    PublicV1RequestExternalRecordTypeDto:
+      properties:
+        id:
+          type: string
+        value:
+          type: string
+        url:
+          type: string
+      type: object
+      required:
+      - id
+      - value
+      - url
+    PublicV1RequestExternalSourceDto:
+      properties:
+        customerId:
+          type: string
+        lane:
+          type: string
+        displayName:
+          type: string
+        submittedBy:
+          type: string
+      type: object
+      required:
+      - customerId
+    PublicV1RequestFieldDto:
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        requestId:
+          type: string
+        fieldId:
+          type: string
+        externalFieldId:
+          type: string
+        format:
+          type: string
+        type:
+          enum:
+          - SECTION
+          - ADOBEXD
+          - BOOKMARK
+          - IMAGE
+          - PDF
+          - VIDEO
+          - MULT
+          - SLCT
+          - CALC
+          - SNGL
+          - RDIO
+          - CHCK
+          - PRGR
+          - DTXT
+          - TYAH
+          - RICH
+          - DATE
+          - OPENTEXT
+          - PLNREF
+          - PLNMULTREF
+          - WFNATIVE
+          - TIME_PHASED
+          - ROLLUP
+          - SNGLROLLUP
+          - WFPLANNING
+          - DOCUMENT
+          - EXTRNL
+          - MULTEXTRNL
+          - INTRNL
+          - MULTINTRNL
+          type: string
+        value:
+          not:
+            type: 'null'
+      type: object
+      required:
+      - id
+      - userId
+      - requestId
+      - fieldId
+      - externalFieldId
+      - format
+      - type
+      - value
+    PublicV1RequestGroupDto:
+      properties:
+        fieldId:
+          type: string
+        value:
+          not:
+            type: 'null'
+        rowIds:
+          items:
+            type: string
+          type: array
+      type: object
+      required:
+      - fieldId
+      - value
+      - rowIds
+    PublicV1RequestObjectTypeDto:
+      properties:
+        id:
+          type: string
+        value:
+          type: string
+      type: object
+      required:
+      - id
+      - value
+    PublicV1RequestResponseDto:
+      properties:
+        id:
+          type: string
+        createdAt:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        userId:
+          type: string
+        customerId:
+          type: string
+        formId:
+          type: string
+        requestTypeId:
+          type: string
+        externalRefLink:
+          type: string
+        requestStatus:
+          enum:
+          - draft
+          - submitted
+          - pending_creation
+          - pending_review
+          - in_review
+          - rejected
+          - new
+          - in_progress
+          - on_hold
+          - completed
+          - cancelled
+          type: string
+        requestDisplayStatus:
+          enum:
+          - draft
+          - pending review
+          - in review
+          - rejected
+          - submitted
+          - new
+          - in_progress
+          - on_hold
+          - completed
+          - cancelled
+          type: string
+        fieldValues:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestFieldDto'
+          type: array
+        externalData:
+          $ref: '#/components/schemas/PublicV1RequestExternalDataDto'
+        approvalData:
+          $ref: '#/components/schemas/PublicV1RequestApprovalDataDto'
+        form:
+          $ref: '#/components/schemas/PublicV1FormDTO'
+        applicationNamespace:
+          type: string
+        externalSource:
+          $ref: '#/components/schemas/PublicV1RequestExternalSourceDto'
+        externalShares:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeExternalShareDto'
+          type: array
+        connectionStatuses:
+          items:
+            $ref: '#/components/schemas/PublicV1ConnectionStatusDto'
+          type: array
+        externalRecipients:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestExternalRecipientDto'
+          type: array
+      type: object
+      required:
+      - id
+      - createdAt
+      - userId
+      - customerId
+      - formId
+      - requestTypeId
+      - requestStatus
+      - requestDisplayStatus
+      - fieldValues
+      - externalData
+      - approvalData
+      - form
+      - applicationNamespace
+    PublicV1RequestRowDto:
+      properties:
+        id:
+          type: string
+        isLegacyRequest:
+          type: boolean
+        externalReferenceId:
+          type: string
+        externalReferenceLink:
+          type: string
+        requestedObjectType:
+          enum:
+          - PROJ
+          - OPTASK
+          - LEGACY_OPTASK
+          - RECORD
+          type: string
+        applicationNamespace:
+          type: string
+        convertedObjectCode:
+          type: string
+        externalSource:
+          $ref: '#/components/schemas/PublicV1RequestExternalSourceDto'
+        externalShares:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeExternalShareDto'
+          type: array
+        connectionStatuses:
+          items:
+            $ref: '#/components/schemas/PublicV1ConnectionStatusDto'
+          type: array
+        externalRecipients:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestExternalRecipientDto'
+          type: array
+        data:
+          type: object
+      type: object
+      required:
+      - id
+      - isLegacyRequest
+      - requestedObjectType
+      - applicationNamespace
+      - convertedObjectCode
+      - data
+    PublicV1RequestSearchDto:
+      properties:
+        filters:
+          anyOf:
+          - $ref: '#/components/schemas/PublicV1Filters'
+          - type: 'null'
+        sort:
+          items:
+            $ref: '#/components/schemas/PublicV1SortDto'
+          type: array
+        fields:
+          items:
+            $ref: '#/components/schemas/PublicV1CustomFieldDto'
+          type: array
+        groupings:
+          items:
+            $ref: '#/components/schemas/PublicV1GroupingDto'
+          type: array
+      type: object
+    PublicV1RequestTypeAutomationItemDto:
+      properties:
+        automationId:
+          type: string
+        triggerEvent:
+          enum:
+          - pending_creation
+          type: string
+      type: object
+      required:
+      - automationId
+      - triggerEvent
+    PublicV1RequestTypeCompletionConfigResponseDto:
+      properties:
+        mode:
+          enum:
+          - ON_CREATION
+          - ON_EXTERNAL_FIELD_VALUE
+          type: string
+        fieldMapping:
+          $ref: '#/components/schemas/PublicV1CompletionFieldMappingResponseDto'
+      type: object
+      required:
+      - mode
+    PublicV1RequestTypeExtendedResponseDto:
+      properties:
+        isEsmEnabled:
+          type: boolean
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        isPublished:
+          type: boolean
+        lastPublished:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        form:
+          $ref: '#/components/schemas/PublicV1FormDTO'
+        customerId:
+          type: string
+        externalReferenceId:
+          type: string
+        externalReferenceUrl:
+          type: string
+        applicationNamespace:
+          type: string
+        automations:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeAutomationItemDto'
+          type: array
+        routingRulesCount:
+          type: number
+        approvalRulesCount:
+          type: number
+        externalShareRole:
+          enum:
+          - OWNER
+          - GRANTEE
+          type: string
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - form
+      - customerId
+      - externalReferenceId
+      - applicationNamespace
+      - automations
+      - routingRulesCount
+      - approvalRulesCount
+    PublicV1RequestTypeExternalShareDto:
+      properties:
+        customerId:
+          type: string
+        lane:
+          type: string
+        displayName:
+          type: string
+      type: object
+      required:
+      - customerId
+      - lane
+    PublicV1RequestTypeGroupDto:
+      properties:
+        fieldId:
+          type: string
+        value:
+          not:
+            type: 'null'
+        rowIds:
+          items:
+            type: string
+          type: array
+      type: object
+      required:
+      - fieldId
+      - value
+      - rowIds
+    PublicV1RequestTypeMetadataResponseDto:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        isPublished:
+          type: boolean
+        lastPublished:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        customerId:
+          type: string
+        externalReferenceId:
+          type: string
+        externalReferenceUrl:
+          type: string
+        automations:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeAutomationItemDto'
+          type: array
+        applicationNamespace:
+          type: string
+        enteredBy:
+          type: string
+        createdAt:
+          type: string
+        updatedBy:
+          type: string
+        updatedAt:
+          type: string
+        createdAtHidden:
+          type: string
+        updatedAtHidden:
+          type: string
+        thumbnailUrl:
+          $ref: '#/components/schemas/PublicV1UrlDto'
+        coverUrl:
+          $ref: '#/components/schemas/PublicV1UrlDto'
+        objectType:
+          $ref: '#/components/schemas/PublicV1RequestObjectTypeDto'
+        completionConfiguration:
+          $ref: '#/components/schemas/PublicV1RequestTypeCompletionConfigResponseDto'
+        routingRulesCount:
+          type: number
+        approvalRulesCount:
+          type: number
+        externalShareRole:
+          enum:
+          - OWNER
+          - GRANTEE
+          type: string
+      type: object
+      required:
+      - id
+      - name
+      - customerId
+      - externalReferenceId
+      - automations
+      - applicationNamespace
+      - enteredBy
+      - createdAt
+      - updatedBy
+      - updatedAt
+      - thumbnailUrl
+      - coverUrl
+      - objectType
+      - completionConfiguration
+      - routingRulesCount
+      - approvalRulesCount
+    PublicV1RequestTypeMetadataSearchDto:
+      properties:
+        filters:
+          anyOf:
+          - $ref: '#/components/schemas/PublicV1RequestTypeFilters'
+          - type: 'null'
+        sort:
+          items:
+            $ref: '#/components/schemas/PublicV1SortDto'
+          type: array
+        groupings:
+          items:
+            $ref: '#/components/schemas/PublicV1GroupingDto'
+          type: array
+      type: object
+    PublicV1RequestTypeMetadataSearchResponseDto:
+      properties:
+        totalCount:
+          type: number
+        formsMetadata:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeMetadataResponseDto'
+          type: array
+        groups:
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeGroupDto'
+          type: array
+      type: object
+      required:
+      - totalCount
+      - formsMetadata
+    PublicV1SortDto:
+      properties:
+        fieldId:
+          type: string
+        direction:
+          type: string
+          enum:
+          - asc
+          - desc
+      type: object
+      required:
+      - fieldId
+      - direction
+    PublicV1SubmitRequestDto:
+      properties:
+        status:
+          enum:
+          - SUCCESS
+          type: string
+        id:
+          type: string
+        externalReferenceUrl:
+          type: string
+      type: object
+      required:
+      - status
+      - id
+    PublicV1UpdateRequestDto:
+      properties:
+        fieldValuesToUpdate:
+          type: object
+        fieldValuesToCreate:
+          type: object
+        fieldsToDelete:
+          items:
+            type: string
+          type: array
+      type: object
+    PublicV1UrlDto:
+      properties:
+        urlType:
+          enum:
+          - ABSOLUTE
+          - RELATIVE
+          type: string
+        url:
+          type: string
+      type: object
+      required:
+      - urlType
+      - url
+    PublicV1FieldFilterOption:
+      properties:
+        fieldName:
+          type: string
+        options:
+          items:
+            $ref: '#/components/schemas/PublicV1FilterOption'
+          type: array
+      type: object
+      required:
+      - fieldName
+      - options
+    PublicV1Filters:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+          description: Accepted by the DTO. The current query builder combines outer groups with AND,
+            regardless of this value. Each group's bindingOperator controls its own rules.
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FilterGroup'
+      type: object
+      required:
+      - bindingOperator
+      - groups
+    PublicV1FilterGroup:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1FilterRule'
+      type: object
+      required:
+      - bindingOperator
+      - rules
+    PublicV1FilterRule:
+      properties:
+        fieldId:
+          type: string
+          description: Request search field ID, including configured custom field IDs. Built-in IDs include
+            requestFormHidden, workspaceHidden, recordTypeHidden, entryDateHidden, enteredBy, approvalStatus,
+            requestStatus, requestDisplayStatus, createdObjectStatus and requestSource. Available conditions
+            and value types depend on the field.
+        condition:
+          enum:
+          - in
+          - notin
+          - isblank
+          - notblank
+          - cicontains
+          - cinotcontains
+          - eq
+          - ne
+          - between
+          - lt
+          - lte
+          - gt
+          - gte
+          type: string
+        values:
+          type: array
+          items: {}
+          description: Values for the condition. Use an empty array for isblank/notblank and two bounds
+            for between.
+      type: object
+      required:
+      - fieldId
+      - condition
+      - values
+    PublicV1RequestTypeFilterRule:
+      properties:
+        fieldId:
+          type: string
+        condition:
+          enum:
+          - in
+          - notin
+          - isblank
+          - notblank
+          - cicontains
+          - cinotcontains
+          - eq
+          - ne
+          - between
+          - lt
+          - lte
+          - gt
+          - gte
+          type: string
+        values:
+          type: array
+          items: {}
+          description: Values for the condition. Use an empty array for isblank/notblank and two bounds
+            for between.
+      type: object
+      required:
+      - fieldId
+      - condition
+      - values
+      oneOf:
+      - properties:
+          fieldId:
+            enum:
+            - formName
+          condition:
+            enum:
+            - isblank
+            - notblank
+            - cicontains
+            - cinotcontains
+            - eq
+            - ne
+      - properties:
+          fieldId:
+            enum:
+            - status
+            - objectType
+            - enteredBy
+            - lastUpdatedBy
+          condition:
+            enum:
+            - in
+            - notin
+            - isblank
+            - notblank
+      - properties:
+          fieldId:
+            enum:
+            - creationDateHidden
+            - lastUpdatedDateHidden
+          condition:
+            enum:
+            - eq
+            - ne
+            - between
+            - lt
+            - lte
+            - gt
+            - gte
+            - isblank
+            - notblank
+      - properties:
+          fieldId:
+            enum:
+            - externalReferenceIdHidden
+          condition:
+            enum:
+            - eq
+            - ne
+            - in
+            - notin
+      allOf:
+      - if:
+          properties:
+            condition:
+              const: between
+        then:
+          properties:
+            values:
+              minItems: 2
+              maxItems: 2
+        else:
+          if:
+            properties:
+              condition:
+                enum:
+                - isblank
+                - notblank
+          then:
+            properties:
+              values:
+                maxItems: 0
+          else:
+            properties:
+              values:
+                minItems: 1
+    PublicV1RequestTypeFilterGroup:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeFilterRule'
+      type: object
+      required:
+      - bindingOperator
+      - rules
+    PublicV1RequestTypeFilters:
+      properties:
+        bindingOperator:
+          enum:
+          - AND
+          - OR
+          type: string
+          description: Accepted by the DTO. The current query builder combines outer groups with AND,
+            regardless of this value. Each group's bindingOperator controls its own rules.
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1RequestTypeFilterGroup'
+      type: object
+      required:
+      - bindingOperator
+      - groups
+    PublicV1ValidationErrorItem:
+      type: object
+      properties:
+        property:
+          type: string
+        constraints:
+          type: object
+          additionalProperties:
+            type: string
+        value: {}
+    PublicV1ErrorResponse:
+      type: object
+      required:
+      - statusCode
+      - name
+      - message
+      properties:
+        statusCode:
+          type: integer
+        name:
+          type: string
+        message:
+          type: string
+        messageKey:
+          type: string
+          description: Present for localized Intake errors.
+        errors:
+          description: Optional validation or downstream error details; shape varies by failure.
+        errorsList:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicV1ValidationErrorItem'
+        details:
+          type: object
+          description: Included only in development environments.
+          properties:
+            note:
+              type: string
+            message:
+              type: string
+            stack:
+              type: string
+  securitySchemes:
+    sessionIdAuth:
+      description: Valid Workfront session ID sent in the sessionid header.
+      type: apiKey
+      name: sessionid
+      in: header
+    publicFormToken:
+      type: apiKey
+      in: header
+      name: x-public-token
+      description: Token scoped to a publicly shared form; accepted only for submission.
+    sessionCookieAuth:
+      type: apiKey
+      in: cookie
+      name: attask
+      description: 'Workfront session cookie; the session ID may be followed by # and cookie metadata.'
+    wfAuthHeader:
+      type: apiKey
+      in: header
+      name: wf-auth
+      description: Workfront Auth Manager token; not an arbitrary external OAuth access token.
+    wfAuthCookie:
+      type: apiKey
+      in: cookie
+      name: wf-auth
+      description: Workfront Auth Manager token supplied as a cookie.
+    publicFormTokenQuery:
+      type: apiKey
+      in: query
+      name: publicToken
+      description: Submission-only alternative to x-public-token. The header takes precedence when both
+        are sent.
+  responses:
+    BadRequest:
+      description: Invalid request parameters, body, pagination, filters, or required user identity.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    Unauthorized:
+      description: Missing, expired, or invalid credentials or public-form token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    Forbidden:
+      description: The caller lacks the permissions required for the operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    NotFound:
+      description: The requested or referenced request/request type was not found or is not accessible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    InternalServerError:
+      description: Unexpected service failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'
+    OtherError:
+      description: Other service or downstream failure; statusCode contains the HTTP response status.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicV1ErrorResponse'

@@ -7,6 +7,7 @@
     - API Reference
         - [Adobe Workflow API](https://experienceleague.adobe.com/en/docs/workfront/using/adobe-workfront-api/workfront-api)
         - [Adobe Planning API](/api/planning/index.md)
+        - [Workfront Intake API](/api/intake/index.md)
         - [Review and Approvals API](/api/approvals/index.md)
 
 - subPages:
