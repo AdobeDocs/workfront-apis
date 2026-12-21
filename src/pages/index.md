@@ -61,7 +61,7 @@ Used to manage your Planning workspaces, record types, and records
 
 <DiscoverBlock slots="link, text"/>
 
-[Workfront Intake API](api/intake/index.md)
+[Adobe Workfront Intake API](api/intake/index.md)
 
 Used to manage request types and submit, search, and update requests
 
