@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Workfront Intake API
+  title: Adobe Workfront Intake API
   description: Source snapshot of the Intake public v1 service contract. This reference does not confirm
     production availability. External gateway routing, credential provisioning, permissions and rate limits
     must be verified before external use. Paths are service routes; no externally approved server URL

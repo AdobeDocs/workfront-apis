@@ -1,6 +1,6 @@
 ---
-title: Workfront Intake API
-description: Workfront Intake API reference
+title: Adobe Workfront Intake API
+description: Adobe Workfront Intake API reference
 layout: none
 ---
 
