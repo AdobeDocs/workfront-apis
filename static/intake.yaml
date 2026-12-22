@@ -1,7 +1,8 @@
 openapi: 3.1.0
 info:
   title: Adobe Workfront Intake API
-  description: Source snapshot of the Intake public v1 service contract. This reference does not confirm
+  description: |
+    Source snapshot of the Intake public v1 service contract. This reference does not confirm
     production availability. External gateway routing, credential provisioning, permissions and rate limits
     must be verified before external use. Paths are service routes; no externally approved server URL
     is specified. The documented session authentication does not imply support for arbitrary external
@@ -10,6 +11,40 @@ info:
     or cookie. Submission alone also accepts x-public-token or the publicToken query parameter. Security
     entries are alternatives, not requirements to send all credentials together. Trusted internal service-to-service
     authentication is outside this external-reference scope.
+
+    ## Reading a request-type form
+
+    `GET /intake/api/v1/request-types/{id}` returns `form.elements`, a dictionary keyed by
+    element ID, and `form.layout`, the ordered tree that arranges those elements. Layout
+    containers use `FORM`, `SECTION` or `ROW`; element nodes reference dictionary entries
+    by `id`. A section can contain `section` and `security` metadata instead of a `field`.
+
+    For writable custom fields, submit `values` using `field.name`, without a `DE:` prefix.
+    Do not use the element ID, `field.id` or `field.label` as the submission key.
+    For example, an element keyed by `element-id` with `field.name: Priority` and
+    an option `{ "label": "High", "value": "high" }` is submitted as
+    `"values": { "Priority": "high" }`. This is a values fragment, not a complete request.
+    Native Workfront fields (`WFNATIVE`) instead use their API/state name, based on
+    `referenceField`; their value shape depends on the specific native field.
+
+    ## Static choices and provider lookups
+
+    | Field codes | Choice source |
+    | --- | --- |
+    | `SLCT`, `RDIO`, `MULT`, `CHCK` | Static choices are embedded in `field.options` when supplied. Submit `options[].value`, not the option label or ID. Do not offer hidden options. Single-select/radio values are strings; multi-select/checkbox values are arrays of option values. |
+    | `PLNREF`, `PLNMULTREF` | Connection choices require a separate provider lookup. Inspect `field.externalData.connectionName`, `objectName` and `connectionOptions`; these codes do not identify a particular provider. For example, `planning` / `RECORD_TYPE` identifies a Planning record connection, while `brand` / `BRAND` identifies a Brand connection. |
+    | `TYAH`, `INTRNL`, `MULTINTRNL`, `EXTRNL`, `MULTEXTRNL` | Lookup behavior and value formats depend on the configured provider. These codes do not imply a common lookup endpoint. |
+
+    **Public v1 does not expose a connection-search endpoint.** Dynamic connection
+    metadata describes configuration, not selectable values or a public lookup API.
+    Do not assume that a field code establishes which choices the caller can access
+    or which identifiers to submit. Provider-specific formats must be verified for
+    the configured field; date and date-time inputs likewise depend on the field's format.
+
+    An element or field enum lists declared kinds, not a guarantee of writable support.
+    Do not submit calculated, read-only or display-only fields. In particular, do not
+    send `CALC` values or values for sections, descriptive text (`DTXT`), `ADOBEXD`,
+    `BOOKMARK`, `IMAGE`, `PDF` or `VIDEO` elements.
   version: 'v1'
 x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
 security:
@@ -119,8 +154,10 @@ paths:
       summary: Get a request type with its form
       tags:
       - Request types
-      description: Returns a request type with its form (fields, layout and rules). Form field names are
-        the keys of `values` when submitting a request. Requires management access to the request type
+      description: Returns a request type with its form (fields, layout and rules). `form.elements`
+        is keyed by element ID; `form.layout` arranges those IDs. Submit writable custom fields using
+        `field.name` (without DE:), not element IDs, field IDs or labels, as keys in `values`.
+        Native Workfront fields use their API/state name. Requires management access to the request type.
   /intake/api/v1/requests:
     post:
       operationId: RequestPublicApiVersion1Controller.submitRequest
@@ -174,8 +211,9 @@ paths:
       tags:
       - Requests
       description: 'Creates and submits a new request for a published request type the caller can submit
-        to, including validation, approval routing and provisioning. `values` is keyed by form field name
-        (see GET /intake/api/v1/request-types/{id}). An optional `x-public-token` of a publicly shared
+        to, including validation, approval routing and provisioning. `values` uses writable custom field
+        names (`field.name`, without DE:), not element IDs, field IDs or labels; native Workfront fields
+        use their API/state name (see GET /intake/api/v1/request-types/{id}). An optional `x-public-token` of a publicly shared
         form submits to that request type, also without a Workfront session. Not idempotent: each successful
         call creates a new request, so do not blindly retry timeouts or 5xx errors'
       security:
@@ -375,6 +413,11 @@ components:
           type: string
         values:
           type: object
+          description: Writable custom field values keyed by field.name, without DE:. Native Workfront
+            fields use their API/state name. Static choices use options[].value, not labels or IDs.
+            Omit calculated, read-only and display-only fields. See the request-type form for configuration.
+          example:
+            Priority: high
         workspaceId:
           type:
           - string
@@ -530,6 +573,28 @@ components:
           type: string
         elements:
           type: object
+          description: Form elements keyed by element ID. Use the layout for ordering and nesting;
+            these keys are not submission field names.
+          additionalProperties:
+            $ref: '#/components/schemas/PublicV1FormElementDTO'
+          example:
+            element-id:
+              elementType: SLCT
+              required: true
+              field:
+                id: field-priority
+                format: TEXT
+                fieldType: SLCT
+                displaySize: 1
+                extRefId: priority
+                name: Priority
+                label: Requested priority
+                isNotConfigurable: false
+                options:
+                - label: High
+                  value: high
+                  isDefault: false
+                  isHidden: false
         layout:
           $ref: '#/components/schemas/PublicV1LayoutDTO'
         rules: {}
@@ -541,11 +606,324 @@ components:
       - extRefId
       - elements
       - layout
+    PublicV1FormElementDTO:
+      properties:
+        elementType:
+          type: string
+          minLength: 1
+          enum:
+          - SECTION
+          - ADOBEXD
+          - BOOKMARK
+          - IMAGE
+          - PDF
+          - VIDEO
+          - MULT
+          - SLCT
+          - CALC
+          - SNGL
+          - RDIO
+          - CHCK
+          - PRGR
+          - DTXT
+          - TYAH
+          - RICH
+          - DATE
+          - OPENTEXT
+          - PLNREF
+          - PLNMULTREF
+          - WFNATIVE
+          - TIME_PHASED
+          - ROLLUP
+          - SNGLROLLUP
+          - WFPLANNING
+          - DOCUMENT
+          - EXTRNL
+          - MULTEXTRNL
+          - INTRNL
+          - MULTINTRNL
+          description: Element kind, including input fields, sections and display content.
+            Not every kind accepts submission values.
+          example: SLCT
+        security:
+          $ref: '#/components/schemas/PublicV1FormElementSecurityDTO'
+        section:
+          $ref: '#/components/schemas/PublicV1FormElementSectionDTO'
+        required:
+          type: boolean
+        field:
+          $ref: '#/components/schemas/PublicV1FormFieldDTO'
+        sectionId:
+          type: string
+      type: object
+      required:
+      - elementType
+    PublicV1FormElementSecurityDTO:
+      properties:
+        viewSecurity:
+          type: string
+          minLength: 1
+        editSecurity:
+          type: string
+          minLength: 1
+      type: object
+      required:
+      - viewSecurity
+      - editSecurity
+    PublicV1FormElementSectionDTO:
+      properties:
+        name:
+          type: string
+          minLength: 1
+        extRefId:
+          type: string
+        isDefault:
+          type: boolean
+        description:
+          type: string
+        customerId:
+          type: string
+        entryDate:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        lastUpdateDate:
+          oneOf:
+          - format: date
+            type: string
+          - format: date-time
+            type: string
+        enteredById:
+          type: string
+        lastUpdatedById:
+          type: string
+        configurations: {}
+      type: object
+      required:
+      - name
+      - extRefId
+      - isDefault
+    PublicV1FormFieldDTO:
+      properties:
+        id:
+          type: string
+        format:
+          type: string
+        fieldType:
+          type: string
+          minLength: 1
+          enum:
+          - SECTION
+          - ADOBEXD
+          - BOOKMARK
+          - IMAGE
+          - PDF
+          - VIDEO
+          - MULT
+          - SLCT
+          - CALC
+          - SNGL
+          - RDIO
+          - CHCK
+          - PRGR
+          - DTXT
+          - TYAH
+          - RICH
+          - DATE
+          - OPENTEXT
+          - PLNREF
+          - PLNMULTREF
+          - WFNATIVE
+          - TIME_PHASED
+          - ROLLUP
+          - SNGLROLLUP
+          - WFPLANNING
+          - DOCUMENT
+          - EXTRNL
+          - MULTEXTRNL
+          - INTRNL
+          - MULTINTRNL
+          description: Field kind. PLNREF and PLNMULTREF require a separate provider lookup for choices;
+            inspect externalData. TYAH, INTRNL, MULTINTRNL, EXTRNL and MULTEXTRNL have provider-specific
+            lookup behavior. A code alone does not imply write support or a public lookup endpoint.
+          example: SLCT
+        displaySize:
+          type: integer
+        extRefId:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          description: 'Submission key for writable custom fields, without a DE: prefix.
+            Native Workfront fields use their API/state name instead.'
+          example: Priority
+        label:
+          type: string
+        isNotConfigurable:
+          type: boolean
+        metadata:
+          type: object
+        options:
+          type: array
+          description: Embedded static choices for SLCT, RDIO, MULT and CHCK, when supplied.
+            No lookup is needed for these choices. Submit the option value, not its label or ID.
+          items:
+            type: object
+            properties:
+              extRefID:
+                type: string
+              id:
+                type: string
+              isDefault:
+                type: boolean
+              isHidden:
+                type: boolean
+              label:
+                type: string
+              value:
+                type: string
+          example:
+          - label: High
+            value: high
+            isDefault: false
+            isHidden: false
+        externalData:
+          $ref: '#/components/schemas/PublicV1FormFieldExternalDataDTO'
+        httpMethod:
+          type: string
+        link:
+          type: string
+        jsonPath:
+          type: string
+        currency:
+          type: string
+        referenceField:
+          type: string
+        refObjCode:
+          type: string
+        description: {}
+        lastUpdatedById: {}
+        lastUpdateDate: {}
+        customerId: {}
+        formula: {}
+        hideFormulaFromDescription: {}
+        updateCalculatedValues: {}
+        objectType: {}
+        text: {}
+        hyperlink: {}
+        fieldDefinition: {}
+        filter: {}
+        configurations: {}
+        security: {}
+        securityRules: {}
+        required: {}
+        headers: {}
+        isQueryRequired: {}
+        dependencies: {}
+        referenceObjectType: {}
+        filterDependencies: {}
+        refRecordType: {}
+        workspace: {}
+        refField: {}
+        wfObjectType: {}
+        extField: {}
+        extRecordType: {}
+        refPrimaryField: {}
+        fieldIds: {}
+        wfNativeFieldType: {}
+        wfNativeFormat: {}
+        url: {}
+        childProperty: {}
+        references: {}
+        aggregationFunction: {}
+        isActive: {}
+        isFavorite:
+          type: boolean
+        readOnly:
+          type: boolean
+        formattingFormula:
+          type: string
+        validationFormula:
+          type: string
+        defaultValueFormula:
+          type: string
+        valueEditabilityFormula:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+      type: object
+      required:
+      - id
+      - format
+      - fieldType
+      - displaySize
+      - extRefId
+      - name
+      - label
+      - isNotConfigurable
+    PublicV1FormFieldExternalDataDTO:
+      description: Dynamic connection configuration, not selectable values.
+        Public v1 does not expose a connection-search endpoint.
+      properties:
+        connectionName:
+          type: string
+          description: Connection provider name, for example planning or brand.
+        objectName:
+          type: string
+          description: Target object kind, for example RECORD_TYPE or BRAND.
+        connectionOptions:
+          type: object
+          description: Provider-specific settings used to resolve connection choices.
+      type: object
+      required:
+      - connectionName
+      - objectName
+      - connectionOptions
     PublicV1FormLayoutElementDTO:
       properties:
         type:
           minLength: 1
           type: string
+          enum:
+          - ROW
+          - SECTION
+          - FORM
+          - ADOBEXD
+          - BOOKMARK
+          - IMAGE
+          - PDF
+          - VIDEO
+          - MULT
+          - SLCT
+          - CALC
+          - SNGL
+          - RDIO
+          - CHCK
+          - PRGR
+          - DTXT
+          - TYAH
+          - RICH
+          - DATE
+          - OPENTEXT
+          - PLNREF
+          - PLNMULTREF
+          - WFNATIVE
+          - TIME_PHASED
+          - ROLLUP
+          - SNGLROLLUP
+          - WFPLANNING
+          - DOCUMENT
+          - EXTRNL
+          - MULTEXTRNL
+          - INTRNL
+          - MULTINTRNL
+          description: Layout container code or form element code.
+            A form element node references an entry in form.elements by id.
+          example: ROW
         id: {}
         elements:
           items:
@@ -574,6 +952,11 @@ components:
           type: string
         type:
           type: string
+          enum:
+          - ROW
+          - SECTION
+          - FORM
+          example: FORM
         elements:
           items:
             $ref: '#/components/schemas/PublicV1FormLayoutElementDTO'
@@ -581,6 +964,13 @@ components:
       type: object
       required:
       - type
+      example:
+        type: FORM
+        elements:
+        - type: ROW
+          elements:
+          - type: SLCT
+            id: element-id
     PublicV1RequestApprovalDataDto:
       properties:
         canManage:
