@@ -19,8 +19,8 @@ info:
     containers use `FORM`, `SECTION` or `ROW`; element nodes reference dictionary entries
     by `id`. A section can contain `section` and `security` metadata instead of a `field`.
 
-    For writable custom fields, submit `values` using `field.name`, without a `DE:` prefix.
-    Do not use the element ID, `field.id` or `field.label` as the submission key.
+    Use the returned `field.name` as the key in `values`.
+    Do not use the element ID, field ID, or display label.
     For example, an element keyed by `element-id` with `field.name: Priority` and
     an option `{ "label": "High", "value": "high" }` is submitted as
     `"values": { "Priority": "high" }`. This is a values fragment, not a complete request.
@@ -212,8 +212,8 @@ paths:
       tags:
       - Request types
       description: Returns a request type with its form (fields, layout and rules). `form.elements`
-        is keyed by element ID; `form.layout` arranges those IDs. Submit writable custom fields using
-        `field.name` (without DE:), not element IDs, field IDs or labels, as keys in `values`.
+        is keyed by element ID; `form.layout` arranges those IDs. Use the returned `field.name` as the key in `values`.
+        Do not use the element ID, field ID, or display label.
         Native Workfront fields use their API/state name. Requires management access to the request type.
   /intake/api/v1/requests:
     post:
@@ -268,8 +268,8 @@ paths:
       tags:
       - Requests
       description: 'Creates and submits a new request for a published request type the caller can submit
-        to, including validation, approval routing and provisioning. `values` uses writable custom field
-        names (`field.name`, without DE:), not element IDs, field IDs or labels; native Workfront fields
+        to, including validation, approval routing and provisioning. Use the returned `field.name` as the key in `values`.
+        Do not use the element ID, field ID, or display label. Native Workfront fields
         use their API/state name (see GET /intake/api/v1/request-types/{id}). An optional `x-public-token` of a publicly shared
         form submits to that request type, also without a Workfront session. Not idempotent: each successful
         call creates a new request, so do not blindly retry timeouts or 5xx errors'
@@ -470,7 +470,8 @@ components:
           type: string
         values:
           type: object
-          description: Writable custom field values keyed by field.name, without DE:. Native Workfront
+          description: Use the returned field.name as the key in values. Do not use the element ID,
+            field ID, or display label. Native Workfront
             fields use their API/state name. Static choices use options[].value, not labels or IDs.
             Omit calculated, read-only and display-only fields. See the request-type form for configuration.
           example:
@@ -813,7 +814,8 @@ components:
         name:
           type: string
           minLength: 1
-          description: 'Submission key for writable custom fields, without a DE: prefix.
+          description: 'Use the returned field.name as the key in values. Do not use the element ID,
+            field ID, or display label.
             Native Workfront fields use their API/state name instead.'
           example: Priority
         label:
