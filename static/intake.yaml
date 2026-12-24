@@ -27,60 +27,58 @@ info:
     Native Workfront fields (`WFNATIVE`) instead use their API/state name, based on
     `referenceField`; their value shape depends on the specific native field.
 
-    ## Field-type reference
+    ## Submission inputs for value mapping
 
-    This table covers field and non-input element codes; document attachments are excluded from this list.
-    **Enum membership does not establish writable support.** Only submit fields
-    configured as editable inputs for the request type; omit read-only and derived
-    fields even if their code also supports editable inputs. Examples are individual
-    JSON values, not complete requests or real identifiers.
+    This is a scoped reference for building submission inputs, for example in a
+    Fusion integration, not a catalogue of every response element or a declaration
+    of implemented Fusion connector capabilities. No deployed Fusion connector
+    behavior is verified here. The rows describe Intake submission representations;
+    a connector must still implement the corresponding controls and mapping.
 
-    `field.format` and the configured provider matter as well as `field.fieldType`.
-    Embedded static choices, when supplied, come from `field.options`: submit
-    `options[].value`, not the label, ID or `extRefID`, and do not offer hidden options.
-    "Not established" below means no verified public submission format is specified
-    here; it does not mean that an arbitrary JSON value is supported.
+    Expose a row as an input only when the returned field instance has that
+    configuration and is editable for the caller. Honor read-only/security settings,
+    required and conditional rules, namespace-specific restrictions and provider
+    validation. A field code alone is not a writable-support guarantee. Do not
+    offer layout/display elements, calculated or rollup values as submission inputs.
+    Document attachments and kinds without a verified mapping are outside this
+    reference; their presence in the response schema does not make them inputs.
+
+    **Direct value mapping:** text, formatted numbers and dates can use scalar
+    inputs; static-choice fields can use the returned `field.options`, when
+    supplied. Submit `options[].value`, not label, ID or `extRefID`, and exclude
+    hidden choices. Examples below are individual JSON values, not real identifiers
+    or complete requests. Empty-value/clearing semantics are not specified here.
+
+    **Identifier mapping only:** the two connection-reference rows require valid
+    provider identifiers already obtained independently. They do not imply that
+    Fusion can populate a dropdown or discover choices through public v1.
 
     | Field and submission details |
     | --- |
-    | **`SECTION`: Form section.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Layout/grouping metadata, not an input. |
-    | **`ADOBEXD`: Adobe XD display content.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only. |
-    | **`BOOKMARK`: Bookmark/link content.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only; a link is not a submission value. |
-    | **`IMAGE`: Image display content.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only; not an upload field. |
-    | **`PDF`: PDF display content.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only; not an upload field. |
-    | **`VIDEO`: Video display content.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only. |
     | **`MULT`: Multi-select.**<br>**Value/type:** Array of embedded option values.<br>**Example:** `["high", "urgent"]`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** Values must match this field's choices; do not send provider option IDs. |
     | **`SLCT`: Single select.**<br>**Value/type:** One embedded option value.<br>**Example:** `"high"`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** A string, not an array or the choice label/ID. |
-    | **`CALC`: Calculated field.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** Server-derived.<br>**Restrictions:** Client-supplied values are ignored; a numeric/text result does not make it writable. |
     | **`SNGL`: Single-line text or formatted scalar.**<br>**Value/type:** String for `TEXT`; number for numeric formats such as `NMBR`, `CURC`, `PRCNT` or `DRTN`.<br>**Example:** `"Launch brief"`; `125`.<br>**Options source:** None.<br>**Restrictions:** Inspect `field.format` and configured numeric constraints; do not infer units from the code. |
-    | **`RDIO`: Radio buttons.**<br>**Value/type:** One embedded option value.<br>**Example:** `"high"`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** Submit the value, not its visible label or ID. |
-    | **`CHCK`: Checkbox group; also the Intake representation of a Planning boolean.**<br>**Value/type:** Array of configured checkbox option values.<br>**Example:** Workfront group: `["high", "urgent"]`; Planning checkbox: `["Select"]` or `[]`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** Workfront groups allow several choices. Planning booleans use a synthetic checkbox choice and are converted to true/false downstream; do not substitute a bare boolean for this form representation. Use the actual returned option value, not a hard-coded `"Select"`. |
-    | **`PRGR`: Paragraph text.**<br>**Value/type:** String for `TEXT`.<br>**Example:** `"Launch brief\nAudience: partners"`.<br>**Options source:** None.<br>**Restrictions:** Plain text; inspect format and length requirements. |
-    | **`DTXT`: Descriptive text.**<br>**Value/type:** None; omit.<br>**Example:** Not applicable.<br>**Options source:** None.<br>**Restrictions:** Display only. |
-    | **`TYAH`: Typeahead lookup.**<br>**Value/type:** Provider-specific; no universal public format established.<br>**Example:** Not specified.<br>**Options source:** Configured lookup provider.<br>**Restrictions:** Legacy forms can expose this code; do not assume public write support or that display text is a valid identifier. |
+    | **`RDIO`: Radio buttons.**<br>**Value/type:** One embedded option value.<br>**Example:** `"high"`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** Workfront radio configuration; submit the value, not its visible label or ID. |
+    | **`CHCK`: Checkbox choice input.**<br>**Value/type:** Array of configured checkbox option values.<br>**Example:** Workfront group: `["high", "urgent"]`; checked Planning checkbox: `["Select"]`.<br>**Options source:** `field.options`, when supplied.<br>**Restrictions:** Workfront groups can select several options. A Planning boolean is represented by a synthetic single checkbox choice and converted downstream; use its actual returned option value, not a hard-coded `"Select"` or a bare boolean. Unchecked/clearing behavior is outside this mapping; do not assume `[]` writes false. |
+    | **`PRGR`: Paragraph text.**<br>**Value/type:** String for `TEXT`.<br>**Example:** `"Launch brief\nAudience: partners"`.<br>**Options source:** None.<br>**Restrictions:** Only when the returned form provides an editable `PRGR` field; Workfront textarea fields can instead be returned as `SNGL`. Inspect format and length requirements. |
     | **`RICH`: Rich text.**<br>**Value/type:** HTML string for `HTML`.<br>**Example:** `"<p>Launch brief</p>"`.<br>**Options source:** None.<br>**Restrictions:** Submit the HTML string, not a provider-specific rich-text object. |
     | **`DATE`: Date or date/time input.**<br>**Value/type:** Date string for `DATE`; date/time string with explicit timezone for `DTTM`.<br>**Example:** `"2026-12-23"`; `"2026-12-23T13:30:00Z"`.<br>**Options source:** None.<br>**Restrictions:** `DATE` is normalized to UTC midnight; `DTTM` to UTC with seconds/milliseconds zeroed. Invalid dates are rejected. Do not rely on locale-specific strings or sub-minute precision. |
-    | **`OPENTEXT`: Declared open-text kind.**<br>**Value/type:** Not established; omit until support/format is verified.<br>**Example:** Not specified.<br>**Options source:** Not established.<br>**Restrictions:** Declared code, not a verified public input contract. |
-    | **`PLNREF`: Single connection reference.**<br>**Value/type:** One provider-specific identifier for the verified ID-based configurations below.<br>**Example:** `"record-id"` for `planning` / `RECORD_TYPE`.<br>**Options source:** Dynamic provider lookup; see next table.<br>**Restrictions:** The code does not identify the provider. AEM selections do not have a verified public submission shape here. |
-    | **`PLNMULTREF`: Multiple connection references.**<br>**Value/type:** Array of provider-specific identifiers for the verified ID-based configurations below.<br>**Example:** `["record-id-1", "record-id-2"]` for `planning` / `RECORD_TYPE`.<br>**Options source:** Dynamic provider lookup; see next table.<br>**Restrictions:** Do not mix provider identifiers, labels or selection objects. AEM requires separate format verification. |
-    | **`WFNATIVE`: Native Workfront field.**<br>**Value/type:** Specific to the native field; no common shape.<br>**Example:** `"https://example.com"` for the native `URL` field.<br>**Options source:** Native-field configuration; lookup if applicable.<br>**Restrictions:** Use its API/state key, not `field.name`; see the native-key mappings below. Verify editability and value shape per native field. |
-    | **`TIME_PHASED`: Declared time-phased kind.**<br>**Value/type:** Not established; omit until support/format is verified.<br>**Example:** Not specified.<br>**Options source:** Not established.<br>**Restrictions:** Do not infer a supported numeric or time-series write format. |
-    | **`ROLLUP`: Rollup/derived value.**<br>**Value/type:** None documented; omit.<br>**Example:** Not applicable.<br>**Options source:** Derived data.<br>**Restrictions:** Not a documented writable public input. |
-    | **`SNGLROLLUP`: Single rollup/derived value.**<br>**Value/type:** None documented; omit.<br>**Example:** Not applicable.<br>**Options source:** Derived data.<br>**Restrictions:** Not a documented writable public input. |
-    | **`WFPLANNING`: Declared Workfront Planning kind.**<br>**Value/type:** Not established; omit until support/format is verified.<br>**Example:** Not specified.<br>**Options source:** Not established.<br>**Restrictions:** Do not treat this as an alias for `PLNREF` or `PLNMULTREF`. |
-    | **`EXTRNL`: External lookup.**<br>**Value/type:** Provider-specific; no universal public format established.<br>**Example:** Not specified.<br>**Options source:** Configured external source.<br>**Restrictions:** Inspect `link`, `httpMethod`, `jsonPath` and related configuration; a label/ID convention is not guaranteed. |
-    | **`MULTEXTRNL`: Multi-value external lookup.**<br>**Value/type:** Provider-specific; no universal public format established.<br>**Example:** Not specified.<br>**Options source:** Configured external source.<br>**Restrictions:** Verify the provider's multi-value payload; do not assume it matches Planning references. |
-    | **`INTRNL`: Internal Workfront lookup.**<br>**Value/type:** Provider-specific; no universal public format established.<br>**Example:** Not specified.<br>**Options source:** Configured Workfront object/reference lookup.<br>**Restrictions:** Inspect reference/filter/dependency metadata; code alone is insufficient to choose identifiers. |
-    | **`MULTINTRNL`: Multi-value internal Workfront lookup.**<br>**Value/type:** Provider-specific; no universal public format established.<br>**Example:** Not specified.<br>**Options source:** Configured Workfront object/reference lookup.<br>**Restrictions:** Verify the multi-value shape and access to each referenced object. |
+    | **`PLNREF`: Single connection reference.**<br>**Value/type:** One known identifier for the Planning-record or Brand configuration below.<br>**Example:** `"record-id"` for `planning` / `RECORD_TYPE`.<br>**Options source:** Independently obtained provider identifiers; no public v1 lookup.<br>**Restrictions:** Mapping an ID is not a discoverable dropdown. Check provider, namespace, permissions and dependencies before submitting. |
+    | **`PLNMULTREF`: Multiple connection references.**<br>**Value/type:** Array of known identifiers for the Planning-record or Brand configuration below.<br>**Example:** `["record-id-1", "record-id-2"]` for `planning` / `RECORD_TYPE`.<br>**Options source:** Independently obtained provider identifiers; no public v1 lookup.<br>**Restrictions:** Multi-reference configuration only. Do not mix labels, provider identifiers or selection objects. |
 
-    Native Workfront key mappings include `URL` to `url` and
-    `workRequiredExpression` to `__workRequiredExpression`.
+    Native Workfront fields require a separate per-field mapping, not a generic
+    `WFNATIVE` input control. Their API/state keys include `URL` to `url` and
+    `workRequiredExpression` to `__workRequiredExpression`; these name mappings
+    alone do not establish editability or accepted value shapes. Native fields and
+    other provider configurations without a verified mapping are intentionally
+    omitted from the tables, not declared unsupported by the underlying product.
 
     ## Fields requiring dynamic option lookup
 
     **Public v1 does not expose a connection-search endpoint.** The rows below
-    distinguish observed provider configurations and selection conventions; they do
-    not add public endpoints or authorize calls to internal UI services.
+    cover the Planning-record and Brand identifier mappings used by Intake
+    submission. They do not add public endpoints, establish Fusion dropdown
+    support or authorize calls to internal UI services.
     For `PLNREF` and `PLNMULTREF`, inspect `field.externalData.connectionName`,
     `objectName` and `connectionOptions`. The same field code can select different
     providers and identifiers.
@@ -99,23 +97,11 @@ info:
     | **`PLNMULTREF`**<br>**Provider/configuration:** `planning` / `RECORD_TYPE`.<br>**Lookup availability:** No public v1 connection search.<br>**Dependencies:** Same Planning record configuration; resolve cascading dependencies before selecting records.<br>**Submit:** Array of selected Planning record IDs (`recordId`), not labels. |
     | **`PLNREF`**<br>**Provider/configuration:** `brand` / `BRAND`.<br>**Lookup availability:** No public v1 connection search.<br>**Dependencies:** Request type; connection field and primary-field IDs; workspace/back-reference context when configured.<br>**Submit:** Selected `externalId` in `externalOptions` (Brand ID), not the connection record's `recordId` or display `value`; an option without an external ID cannot be selected. |
     | **`PLNMULTREF`**<br>**Provider/configuration:** `brand` / `BRAND`.<br>**Lookup availability:** No public v1 connection search.<br>**Dependencies:** Same Brand configuration and context.<br>**Submit:** Array of Brand external IDs, not connection record IDs. |
-    | **`PLNREF`**<br>**Provider/configuration:** `planning` / `USER`.<br>**Lookup availability:** User lookup is provider-specific; not exposed as a public v1 lookup.<br>**Dependencies:** User directory access and configured user field; user identity mapping.<br>**Submit:** Selected user's `eauthUserID` when present, otherwise Workfront `ID`; do not submit the person's name or email. |
-    | **`PLNMULTREF`**<br>**Provider/configuration:** `planning` / `USER`.<br>**Lookup availability:** User lookup is provider-specific; not exposed as a public v1 lookup.<br>**Dependencies:** Same user-directory configuration; field must allow multiple users.<br>**Submit:** Array of selected user identifiers using the same identity convention. |
-    | **`PLNREF`**<br>**Provider/configuration:** `workfront` / configured object kind, such as `PROJ`, `PORT`, `PRGM`, `CMPY` or `GROUP`.<br>**Lookup availability:** Separate provider lookup; no public v1 lookup exposed.<br>**Dependencies:** Connection field/primary-field IDs, target object kind, optional primary-field alias and back-reference filter.<br>**Submit:** Selected `externalId` in `recordExternalOptions` (underlying Workfront object ID), not the intermediary record ID or label. |
-    | **`PLNMULTREF`**<br>**Provider/configuration:** `workfront` / configured object kind.<br>**Lookup availability:** Separate provider lookup; no public v1 lookup exposed.<br>**Dependencies:** Same Workfront connection configuration; multi-value field.<br>**Submit:** Array of underlying Workfront object external IDs. |
-    | **`PLNREF`**<br>**Provider/configuration:** `aem` / `ASSET`.<br>**Lookup availability:** AEM asset picker in the UI; no public v1 asset-search/upload contract.<br>**Dependencies:** Configured repository (`repositoryId` in connection options) and AEM access.<br>**Submit:** Not established for public submission. The UI supplies an asset selection object; do not infer a string-ID contract from other providers. |
-    | **`PLNMULTREF`**<br>**Provider/configuration:** `aem` / `ASSET`.<br>**Lookup availability:** AEM asset picker in the UI; no public v1 asset-search/upload contract.<br>**Dependencies:** Same AEM repository/access; multi-asset selection.<br>**Submit:** Not established for public submission. The UI uses multiple asset selection objects; do not copy this as an unverified public payload. |
-    | **`TYAH`**<br>**Provider/configuration:** Configured typeahead provider; code alone does not determine it.<br>**Lookup availability:** No public v1 typeahead lookup documented.<br>**Dependencies:** Target object/reference settings, filters and controlling values as configured.<br>**Submit:** Provider-specific identifier/value mapping is not established here; do not assume the label is accepted. |
-    | **`INTRNL`**<br>**Provider/configuration:** Configured Workfront internal lookup.<br>**Lookup availability:** No public v1 lookup documented.<br>**Dependencies:** Reference object/field, filters and dependencies as configured.<br>**Submit:** Verify the configured provider's selected value; no universal identifier mapping is documented. |
-    | **`MULTINTRNL`**<br>**Provider/configuration:** Configured Workfront internal multi-lookup.<br>**Lookup availability:** No public v1 lookup documented.<br>**Dependencies:** Same internal lookup dependencies; multi-value configuration.<br>**Submit:** Verify both selected identifiers and multi-value shape; do not reuse another provider's response unchanged. |
-    | **`EXTRNL`**<br>**Provider/configuration:** Configured external source.<br>**Lookup availability:** Provider-specific; no public v1 lookup documented.<br>**Dependencies:** `link`, `httpMethod`, `jsonPath`, headers and query/dependency values as configured.<br>**Submit:** Verify the configured source's extracted value and submission mapping; do not assume every result has an `id` or `value` property. |
-    | **`MULTEXTRNL`**<br>**Provider/configuration:** Configured external multi-source.<br>**Lookup availability:** Provider-specific; no public v1 lookup documented.<br>**Dependencies:** Same external source settings; multi-value configuration.<br>**Submit:** Verify the extracted values and multi-value payload for this source. |
-    | **`WFNATIVE` (when lookup-based)**<br>**Provider/configuration:** Specific native Workfront field/reference.<br>**Lookup availability:** No general public v1 native-field lookup documented.<br>**Dependencies:** `referenceField`, native field type, target object, permissions and dependencies as configured.<br>**Submit:** Verify the specific native field's accepted identifier/value shape and API/state key; there is no common `WFNATIVE` selection payload. |
 
     Static `SLCT`, `RDIO`, `MULT` and `CHCK` choices already embedded in
-    `field.options` do not require dynamic lookup. Native `WFNATIVE` fields can
-    also depend on a lookup; inspect the particular native field rather than
-    inferring provider support or a value shape from `WFNATIVE`.
+    `field.options` do not require dynamic lookup. If the necessary options or
+    identifiers are unavailable, do not present an empty or fabricated choice
+    list as if public v1 could resolve it.
   version: 'v1'
 x-source-commit: a89856073114b67ab67f58bf283d4770fa5aa427
 security:
