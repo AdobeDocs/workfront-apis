@@ -1939,6 +1939,33 @@ components:
       - fieldName
       - options
     PublicV1Filters:
+      description: Request search filters have two levels only. Each group combines its rules
+        using AND or OR; all groups are then combined with AND. Put alternatives A and B in
+        the same OR group for A OR B. Two OR groups express (A OR B) AND (C OR D),
+        not A OR B OR C OR D. Arbitrarily nested Boolean groups are not supported.
+      example:
+        bindingOperator: AND
+        groups:
+        - bindingOperator: OR
+          rules:
+          - fieldId: requestFormHidden
+            condition: eq
+            values:
+            - aaaaaaaaaaaaaaaaaaaaaaaa
+          - fieldId: requestFormHidden
+            condition: eq
+            values:
+            - bbbbbbbbbbbbbbbbbbbbbbbb
+        - bindingOperator: AND
+          rules:
+          - fieldId: entryDateHidden
+            condition: gte
+            values:
+            - '2026-01-01'
+          - fieldId: entryDateHidden
+            condition: lt
+            values:
+            - '2027-01-01'
       properties:
         bindingOperator:
           enum:
@@ -1949,6 +1976,8 @@ components:
             regardless of this value. Each group's bindingOperator controls its own rules.
         groups:
           type: array
+          description: All groups must match, even if the outer bindingOperator is OR.
+            The example matches either request form ID AND both date bounds.
           items:
             $ref: '#/components/schemas/PublicV1FilterGroup'
       type: object
@@ -1962,8 +1991,12 @@ components:
           - AND
           - OR
           type: string
+          description: AND requires every rule in this group to match. OR requires at least
+            one rule to match. This operator does not change how separate groups are combined.
         rules:
           type: array
+          description: Conditions combined by this group's bindingOperator. Each rule's condition
+            determines how its values are interpreted; AND/OR combines rules, not individual values.
           items:
             $ref: '#/components/schemas/PublicV1FilterRule'
       type: object
@@ -2118,8 +2151,12 @@ components:
           - AND
           - OR
           type: string
+          description: AND requires every rule in this group to match. OR requires at least
+            one rule to match. This operator does not change how separate groups are combined.
         rules:
           type: array
+          description: Conditions combined by this group's bindingOperator. Each rule's condition
+            determines how its values are interpreted; AND/OR combines rules, not individual values.
           items:
             $ref: '#/components/schemas/PublicV1RequestTypeFilterRule'
       type: object
@@ -2127,6 +2164,37 @@ components:
       - bindingOperator
       - rules
     PublicV1RequestTypeFilters:
+      description: |
+        Request-type search filters have two levels only. Each group combines its rules
+        using AND or OR; all groups are then combined with AND. Put alternatives A and B in
+        the same OR group for A OR B. Two OR groups express (A OR B) AND (C OR D),
+        not A OR B OR C OR D. Arbitrarily nested Boolean groups are not supported.
+
+        Example `filters` object: (name contains Launch OR Event) AND (created OR last
+        updated by the illustrative user ID). The outer operator is set to AND for clarity;
+        setting it to OR would not change the result.
+
+        ```json
+        {
+          "bindingOperator": "AND",
+          "groups": [
+            {
+              "bindingOperator": "OR",
+              "rules": [
+                {"fieldId": "formName", "condition": "cicontains", "values": ["Launch"]},
+                {"fieldId": "formName", "condition": "cicontains", "values": ["Event"]}
+              ]
+            },
+            {
+              "bindingOperator": "OR",
+              "rules": [
+                {"fieldId": "enteredBy", "condition": "in", "values": ["aaaaaaaaaaaaaaaaaaaaaaaa"]},
+                {"fieldId": "lastUpdatedBy", "condition": "in", "values": ["aaaaaaaaaaaaaaaaaaaaaaaa"]}
+              ]
+            }
+          ]
+        }
+        ```
       properties:
         bindingOperator:
           enum:
@@ -2137,6 +2205,9 @@ components:
             regardless of this value. Each group's bindingOperator controls its own rules.
         groups:
           type: array
+          description: All groups must match, even if the outer bindingOperator is OR.
+            The example matches a name containing Launch or Event AND a request type created
+            or last updated by the illustrative user ID.
           items:
             $ref: '#/components/schemas/PublicV1RequestTypeFilterGroup'
       type: object
