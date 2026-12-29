@@ -705,6 +705,11 @@ components:
           example:
             Priority: high
         workspaceId:
+          description: Optional Planning workspace context for this submission. Supply the target
+            workspace ID when a global record type is used in a particular workspace or the submission
+            otherwise needs workspace-specific context. It is used for workspace-scoped access checks,
+            validation and downstream record creation; it does not bypass permissions. Omit when no
+            explicit workspace context is needed. Workfront submissions do not require it.
           type:
           - string
           - 'null'
